@@ -1,0 +1,20 @@
+{
+  "id": "Tais_Color_Mod_Bundle",
+  "name": "Tais Color Mod Bundle",
+  "version": "1.0.0",
+  "api": 2,
+  "entry": "main.lua",
+  "profile": "content",
+  "game_version": "\u003e=0.0.0-dev \u003c1.0.0",
+  "games": ["firered", "leafgreen", "ruby", "sapphire"],
+  "gen2compat": false,
+  "category": "GAMEPLAY",
+  "priority": 100,
+  "permissions": ["engine_internals"],
+  "dependencies": [],
+  "optional_dependencies": [],
+  "conflicts": [],
+  "incompatible": [],
+  "experimental": false,
+  "description": "Bundle of 9 mods: Sandslash, Shiny Espeon, Rapidash Shiny, Mareep Line, Purple Charizard, Medela Pikachu, Gen2 Ariados, Blue Magcargo, Spinarck Test. Turn each one on or off in START \u003e MODS \u003e Tais Color Mod Bundle \u003e MOD OPTIONS."
+}

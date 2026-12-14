@@ -1,0 +1,23 @@
+Pash's Mod Converter 1.1.0 - 2026-10-18 18:59
+Mod:        Sandslash (Sandslash)
+From:       C:\Users\maoth\AppData\Roaming\LOVE\gen1recomp-content-editor-portable\shared-mods\Sandslash-20261018-185805-1.zip
+Made in:    Sapphire
+Was for:    Sapphire
+Now for:    FireRed, LeafGreen, Ruby, Sapphire
+
+What the mod changes:
+  - Pokemon data/sprites: 2 (SANDSHREW, SANDSLASH)
+      FR=OK  LG=OK  Ruby=OK  Sapp=OK
+  - Pokedex entries: 2
+      FR=OK  LG=OK  Ruby=OK  Sapp=OK
+  - Picture files in the mod: 10
+      FR=OK  LG=OK  Ruby=OK  Sapp=OK
+
+Output:
+  C:\Users\maoth\Downloads\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\Sandslash
+  C:\Users\maoth\Downloads\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\Sandslash.zip
+
+Notes:
+  - Same mod id as the original: install this copy in place of it.
+  - Re-saving the mod in the Content Editor sets it back to one game; run the converter again after.
+  - "Check" = should work, but try it in that game before sharing.

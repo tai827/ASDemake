@@ -1,0 +1,22 @@
+From: C:\Users\maoth\Downloads\Gen1Recomp-Content-Editor-main\Gen1Recomp-Content-Editor-main\mods\Ocean_Blue.editor_project.lua
+To:   C:\Users\maoth\Downloads\Gen1Recomp-Content-Editor-main\Gen1Recomp-Content-Editor-main\mods\tais_kit  (new mod)
+Reading the project...
+Copying 1583 files...
+
+Source game: leafgreen
+Copied 379 Pokemon: 325 new, 54 changed game Pokemon
+  55 Pokemon with forms (62 extra forms: megas, regional forms, ...)
+  195 evolutions
+  217 sprite offsets (the front/back Y set under Pokemon > Positions)
+  316 cries
+Copied 152 moves: 146 new, 6 changed game moves
+Copied 19 items: 14 new, 5 changed game items
+Copied 1 new/changed types and 12 type match-ups
+Copied 1583 picture and data files (sprites, icons, item pictures)
+Left behind: maps, scripts, trainers, wild encounters, text, shops, music, screens.
+
+New mod: C:\Users\maoth\Downloads\Gen1Recomp-Content-Editor-main\Gen1Recomp-Content-Editor-main\mods\tais_kit
+Project: C:\Users\maoth\Downloads\Gen1Recomp-Content-Editor-main\Gen1Recomp-Content-Editor-main\mods\tais_kit.editor_project.lua
+Next: open it in the content editor (it is in the mod list) and Save once.
+Save writes the mod's real main.lua (the one there now is an empty placeholder);
+after that it is ready to build on or play.

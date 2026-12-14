@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<title>Sprite Repacker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Silkscreen:wght@400;700&display=swap">
+<style>
+/* Layout: one workbench column. Three small setting groups on top, then the source and target
+   canvases side by side (stacked on phones), then the exported image. */
+:root {
+  --bg: #eef0ea;
+  --panel: #f8f9f5;
+  --ink: #1c231e;
+  --muted: #5a655d;
+  --line: #cdd2c6;
+  --accent: #1f6f5c;
+  --accent-ink: #ffffff;
+  --sel: #d0412a;
+  --pick: #b87f00;
+  --check-a: #dfe2d8;
+  --check-b: #eceee6;
+  --grid: rgba(28, 35, 30, 0.38);
+  --font-display: 'Silkscreen', 'Courier New', monospace;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121613;
+    --panel: #1b211c;
+    --ink: #e4eae1;
+    --muted: #93a096;
+    --line: #2e372f;
+    --accent: #5cc0a2;
+    --accent-ink: #0b1410;
+    --sel: #ff7d63;
+    --pick: #f0c040;
+    --check-a: #222923;
+    --check-b: #2a322b;
+    --grid: rgba(228, 234, 225, 0.38);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121613;
+  --panel: #1b211c;
+  --ink: #e4eae1;
+  --muted: #93a096;
+  --line: #2e372f;
+  --accent: #5cc0a2;
+  --accent-ink: #0b1410;
+  --sel: #ff7d63;
+  --pick: #f0c040;
+  --check-a: #222923;
+  --check-b: #2a322b;
+  --grid: rgba(228, 234, 225, 0.38);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 var(--font-body);
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+header { display: flex; flex-direction: column; gap: 6px; }
+h1 { margin: 0; font: 700 22px/1.2 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; text-wrap: balance; }
+.lead { margin: 0; color: var(--muted); max-width: 70ch; }
+
+.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.group, .pane, .result {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 12px;
+  min-width: 0;
+}
+.group { display: flex; flex-direction: column; gap: 10px; }
+h2 { margin: 0; font: 500 12px/1.3 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+input[type="number"], select {
+  font: 14px var(--font-mono);
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 5px 6px;
+  width: 4.6rem;
+}
+select { width: auto; }
+input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+.times { color: var(--muted); font-family: var(--font-mono); }
+
+.btn {
+  font: 500 13px var(--font-body);
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 7px 11px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn:focus-visible, input:focus-visible, select:focus-visible, canvas:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+input[type="file"] { display: none; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.actions .spacer { flex: 1 1 auto; }
+
+.panes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; }
+.pane { display: flex; flex-direction: column; gap: 8px; }
+.pane header { flex-direction: row; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.meta { font: 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.canvas-box { overflow: auto; border: 1px solid var(--line); border-radius: 3px; background: var(--bg); line-height: 0; }
+canvas { image-rendering: pixelated; max-width: 100%; height: auto; display: block; touch-action: manipulation; cursor: crosshair; }
+.drop-on { outline: 2px dashed var(--accent); outline-offset: -4px; }
+
+.status { font-size: 13px; color: var(--muted); min-height: 1.5em; }
+.slotinfo { font: 13px var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.key { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 1px; vertical-align: -1px; }
+
+.result { display: flex; flex-direction: column; gap: 10px; }
+.result img { image-rendering: pixelated; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 3px; align-self: flex-start;
+  background-image: linear-gradient(45deg, var(--check-a) 25%, transparent 25%, transparent 75%, var(--check-a) 75%),
+                    linear-gradient(45deg, var(--check-a) 25%, var(--check-b) 25%, var(--check-b) 75%, var(--check-a) 75%);
+  background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+.hint { margin: 0; font-size: 13px; color: var(--muted); max-width: 70ch; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Sprite Repacker</h1>
+    <p class="lead">Cut a sprite sheet into frames, shrink or enlarge them with crisp nearest-neighbor pixels, and place them into another sheet's grid. Everything runs in this page. Your images are never uploaded.</p>
+  </header>
+
+  <section class="settings" aria-label="Settings">
+    <div class="group">
+      <h2>Source sheet</h2>
+      <div class="row">
+        <label class="btn" for="srcFile" tabindex="0" id="srcBtn">Load source sheet…</label>
+        <input type="file" id="srcFile" accept="image/*">
+      </div>
+      <div class="row">
+        <label for="sfw">Frame size
+          <input type="number" id="sfw" min="1" value="32"><span class="times">×</span>
+          <input type="number" id="sfh" min="1" value="32" aria-label="Source frame height">
+        </label>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Target sheet</h2>
+      <div class="row">
+        <label class="btn" for="tgtFile" tabindex="0" id="tgtBtn">Load target sheet…</label>
+        <input type="file" id="tgtFile" accept="image/*">
+        <button class="btn" type="button" id="tgtRemove">Use blank sheet</button>
+      </div>
+      <div class="row">
+        <label for="tfw">Frame size
+          <input type="number" id="tfw" min="1" value="24"><span class="times">×</span>
+          <input type="number" id="tfh" min="1" value="24" aria-label="Target frame height">
+        </label>
+        <label for="cols">Grid
+          <input type="number" id="cols" min="1" value="4"><span class="times">×</span>
+          <input type="number" id="rows" min="1" value="4" aria-label="Target rows">
+        </label>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Placement</h2>
+      <div class="row">
+        <label for="anchor">Anchor
+          <select id="anchor">
+            <option value="center">Center</option>
+            <option value="bottom">Bottom</option>
+          </select>
+        </label>
+        <label for="pad">Padding <input type="number" id="pad" min="0" value="0"></label>
+      </div>
+      <div class="row">
+        <label for="trim"><input type="checkbox" id="trim" checked> Trim empty space around each sprite</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="actions" aria-label="Actions">
+    <button class="btn" type="button" id="btnFlip">Flip selected slot</button>
+    <button class="btn" type="button" id="btnClearSlot">Clear selected slot</button>
+    <button class="btn" type="button" id="btnAuto">Auto-fill in order</button>
+    <button class="btn" type="button" id="btnClearAll">Clear all</button>
+    <button class="btn" type="button" id="btnExample">Load example</button>
+    <span class="spacer"></span>
+    <button class="btn primary" type="button" id="btnExport">Export PNG</button>
+  </section>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <section class="panes" aria-label="Sheets">
+    <div class="pane" id="srcPane">
+      <header>
+        <h2>Source</h2>
+        <span class="meta" id="srcMeta"></span>
+      </header>
+      <div class="canvas-box"><canvas id="srcCanvas" aria-label="Source sheet. Click a frame to assign it to the selected target slot."></canvas></div>
+      <div class="meta"><span class="key" style="background:var(--pick)"></span>frame in the selected slot · numbers show which slot uses a frame</div>
+    </div>
+    <div class="pane" id="tgtPane">
+      <header>
+        <h2>Target</h2>
+        <span class="meta" id="tgtMeta"></span>
+      </header>
+      <div class="canvas-box"><canvas id="tgtCanvas" tabindex="0" aria-label="Target sheet. Click a slot to select it, or use the arrow keys."></canvas></div>
+      <div class="slotinfo" id="slotInfo"></div>
+      <div class="meta"><span class="key" style="background:var(--sel)"></span>selected slot · arrow keys move it · F flips · Delete clears</div>
+    </div>
+  </section>
+
+  <section class="result" id="result" hidden aria-label="Exported sheet">
+    <h2>Exported sheet</h2>
+    <img id="outImg" alt="The repacked sprite sheet">
+    <div class="row">
+      <a class="btn primary" id="dlLink" download="repacked-sheet.png" href="#">Download PNG</a>
+      <button class="btn" type="button" id="copyBtn">Copy image</button>
+      <span class="meta" id="outMeta"></span>
+    </div>
+    <p class="hint">If Download does nothing in this view, right-click the image (or long-press it on a phone) and choose Save image.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    sfw: $('sfw'), sfh: $('sfh'), tfw: $('tfw'), tfh: $('tfh'),
+    cols: $('cols'), rows: $('rows'), pad: $('pad'), anchor: $('anchor'), trim: $('trim')
+  };
+  var srcCv = $('srcCanvas'), tgtCv = $('tgtCanvas');
+  var src = null;          // source sheet as a canvas
+  var tpl = null;          // optional target sheet as a canvas
+  var mapping = new Map(); // target slot -> {r, c}
+  var flips = new Set();   // target slots mirrored left to right
+  var selected = 0;
+  var srcZoom = 1, tgtZoom = 1;
+  var srcLabel = '';
+  var lastOut = null;
+
+  function setStatus(msg) { $('status').textContent = msg; }
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function num(el, min) {
+    var v = parseInt(el.value, 10);
+    if (!isFinite(v)) v = min;
+    return Math.max(min, v);
+  }
+  function params() {
+    return {
+      sfw: num(els.sfw, 1), sfh: num(els.sfh, 1),
+      tfw: num(els.tfw, 1), tfh: num(els.tfh, 1),
+      cols: num(els.cols, 1), rows: num(els.rows, 1),
+      pad: num(els.pad, 0), anchor: els.anchor.value, trim: els.trim.checked
+    };
+  }
+
+  /* ---------- image helpers ---------- */
+  function toCanvas(img) {
+    var c = document.createElement('canvas');
+    c.width = img.naturalWidth || img.width;
+    c.height = img.naturalHeight || img.height;
+    c.getContext('2d').drawImage(img, 0, 0);
+    return c;
+  }
+  function readFile(file, done) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () { done(toCanvas(img), file.name); };
+      img.onerror = function () { setStatus('That file could not be read as an image.'); };
+      img.src = fr.result;
+    };
+    fr.onerror = function () { setStatus('That file could not be opened.'); };
+    fr.readAsDataURL(file);
+  }
+  function bbox(data) {
+    var w = data.width, h = data.height, d = data.data;
+    var x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        if (d[(y * w + x) * 4 + 3] > 0) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      }
+    }
+    if (x1 < 0) return null;
+    return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
+  // Size a w×h sprite to fit mw×mh. Prefers whole-number scaling so the pixel grid stays even.
+  function fit(w, h, mw, mh) {
+    if (w <= mw && h <= mh) {
+      var k = Math.max(1, Math.min(Math.floor(mw / w), Math.floor(mh / h)));
+      return [w * k, h * k];
+    }
+    for (var s = 2; s <= Math.max(w, h); s++) {
+      var nw = w / s, nh = h / s;
+      if (Math.floor(nw) === 0 || Math.floor(nh) === 0) break;
+      if (w % s === 0 && h % s === 0 && nw <= mw && nh <= mh) return [nw, nh];
+    }
+    var f = Math.min(mw / w, mh / h);
+    return [Math.max(1, Math.round(w * f)), Math.max(1, Math.round(h * f))];
+  }
+
+  /* ---------- build the output sheet ---------- */
+  function compose(p) {
+    var w = p.cols * p.tfw, h = p.rows * p.tfh;
+    var out = document.createElement('canvas');
+    out.width = tpl ? Math.max(tpl.width, w) : w;
+    out.height = tpl ? Math.max(tpl.height, h) : h;
+    var ctx = out.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    if (tpl) ctx.drawImage(tpl, 0, 0);
+    if (!src) return out;
+    var sctx = src.getContext('2d', { willReadFrequently: true });
+    var innerW = Math.max(1, p.tfw - 2 * p.pad), innerH = Math.max(1, p.tfh - 2 * p.pad);
+    mapping.forEach(function (m, slot) {
+      if (slot >= p.cols * p.rows) return;
+      var sx = m.c * p.sfw, sy = m.r * p.sfh;
+      if (sx + p.sfw > src.width || sy + p.sfh > src.height) return;
+      var bx = 0, by = 0, bw = p.sfw, bh = p.sfh;
+      if (p.trim) {
+        var bb = bbox(sctx.getImageData(sx, sy, p.sfw, p.sfh));
+        if (!bb) return;
+        bx = bb.x; by = bb.y; bw = bb.w; bh = bb.h;
+      }
+      var size = fit(bw, bh, innerW, innerH), dw = size[0], dh = size[1];
+      var tr = Math.floor(slot / p.cols), tc = slot % p.cols;
+      var ox = tc * p.tfw + Math.floor((p.tfw - dw) / 2);
+      var oy = p.anchor === 'bottom'
+        ? tr * p.tfh + p.tfh - p.pad - dh
+        : tr * p.tfh + Math.floor((p.tfh - dh) / 2);
+      ctx.clearRect(tc * p.tfw, tr * p.tfh, p.tfw, p.tfh);
+      ctx.save();
+      if (flips.has(slot)) {
+        ctx.translate(ox + dw, oy);
+        ctx.scale(-1, 1);
+        ctx.drawImage(src, sx + bx, sy + by, bw, bh, 0, 0, dw, dh);
+      } else {
+        ctx.drawImage(src, sx + bx, sy + by, bw, bh, ox, oy, dw, dh);
+      }
+      ctx.restore();
+    });
+    return out;
+  }
+
+  /* ---------- drawing the two views ---------- */
+  function checker(ctx, w, h) {
+    var a = css('--check-a'), b = css('--check-b'), t = 8;
+    for (var y = 0; y < h; y += t) {
+      for (var x = 0; x < w; x += t) {
+        ctx.fillStyle = (((x / t) + (y / t)) % 2 === 0) ? a : b;
+        ctx.fillRect(x, y, t, t);
+      }
+    }
+  }
+  function drawView(cv, img, fw, fh, cols, rows, boxes, labels) {
+    var z = Math.max(1, Math.floor(480 / Math.max(img.width, img.height)));
+    cv.width = img.width * z;
+    cv.height = img.height * z;
+    var ctx = cv.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    checker(ctx, cv.width, cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    ctx.strokeStyle = css('--grid');
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    var gx = Math.min(cv.width, cols * fw * z), gy = Math.min(cv.height, rows * fh * z);
+    for (var c = 0; c <= cols; c++) { var x = Math.min(c * fw * z, cv.width - 1) + 0.5; ctx.moveTo(x, 0); ctx.lineTo(x, gy); }
+    for (var r = 0; r <= rows; r++) { var y = Math.min(r * fh * z, cv.height - 1) + 0.5; ctx.moveTo(0, y); ctx.lineTo(gx, y); }
+    ctx.stroke();
+    boxes.forEach(function (b) {
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(b.c * fw * z + 1.5, b.r * fh * z + 1.5, fw * z - 3, fh * z - 3);
+    });
+    ctx.font = '600 11px ' + css('--font-mono');
+    ctx.textBaseline = 'top';
+    labels.forEach(function (l) {
+      var tw = ctx.measureText(l.text).width + 6;
+      var lx = l.c * fw * z + 3, ly = l.r * fh * z + 3;
+      ctx.fillStyle = css('--ink');
+      ctx.fillRect(lx, ly, tw, 14);
+      ctx.fillStyle = css('--bg');
+      ctx.fillText(l.text, lx + 3, ly + 2);
+    });
+    return z;
+  }
+
+  function refresh() {
+    var p = params();
+    var slots = p.cols * p.rows;
+    if (selected >= slots) selected = slots - 1;
+    if (selected < 0) selected = 0;
+
+    // source view
+    if (src) {
+      var scols = Math.max(1, Math.floor(src.width / p.sfw)), srows = Math.max(1, Math.floor(src.height / p.sfh));
+      var boxes = [], byFrame = {};
+      mapping.forEach(function (m, slot) {
+        if (slot >= slots) return;
+        var k = m.r + ',' + m.c;
+        (byFrame[k] = byFrame[k] || { r: m.r, c: m.c, list: [] }).list.push(slot + 1);
+      });
+      var labels = Object.keys(byFrame).map(function (k) {
+        var f = byFrame[k];
+        return { r: f.r, c: f.c, text: f.list.slice(0, 3).join(',') + (f.list.length > 3 ? '…' : '') };
+      });
+      if (mapping.has(selected)) boxes.push({ r: mapping.get(selected).r, c: mapping.get(selected).c, color: css('--pick') });
+      srcZoom = drawView(srcCv, src, p.sfw, p.sfh, scols, srows, boxes, labels);
+      var odd = (src.width % p.sfw || src.height % p.sfh) ? ' · sheet is not an exact multiple of the frame size' : '';
+      $('srcMeta').textContent = (srcLabel ? srcLabel + ' · ' : '') + src.width + '×' + src.height + ' px · ' + scols + '×' + srows + ' frames' + odd;
+    } else {
+      srcCv.width = 300; srcCv.height = 120;
+      var sctx = srcCv.getContext('2d');
+      checker(sctx, 300, 120);
+      sctx.fillStyle = css('--muted');
+      sctx.font = '13px ' + css('--font-body');
+      sctx.fillText('Load or drop a sprite sheet here', 50, 62);
+      $('srcMeta').textContent = '';
+    }
+
+    // target view
+    var out = compose(p);
+    var tr = Math.floor(selected / p.cols), tc = selected % p.cols;
+    tgtZoom = drawView(tgtCv, out, p.tfw, p.tfh, p.cols, p.rows, [{ r: tr, c: tc, color: css('--sel') }], []);
+    $('tgtMeta').textContent = out.width + '×' + out.height + ' px · ' + p.cols + '×' + p.rows + ' slots' + (tpl ? ' · on your sheet' : ' · blank sheet');
+
+    var m = mapping.get(selected);
+    $('slotInfo').textContent = 'Slot ' + (selected + 1) + ' of ' + slots + ' (row ' + tr + ', col ' + tc + ') ← ' +
+      (m ? 'source row ' + m.r + ', col ' + m.c + (flips.has(selected) ? ', flipped' : '') : 'empty');
+  }
+
+  /* ---------- pointer and keyboard ---------- */
+  function cellAt(e, cv, z, fw, fh) {
+    var rect = cv.getBoundingClientRect();
+    var x = (e.clientX - rect.left) * (cv.width / rect.width) / z;
+    var y = (e.clientY - rect.top) * (cv.height / rect.height) / z;
+    return { c: Math.floor(x / fw), r: Math.floor(y / fh) };
+  }
+  tgtCv.addEventListener('pointerdown', function (e) {
+    var p = params();
+    var cell = cellAt(e, tgtCv, tgtZoom, p.tfw, p.tfh);
+    if (cell.c < 0 || cell.r < 0 || cell.c >= p.cols || cell.r >= p.rows) return;
+    selected = cell.r * p.cols + cell.c;
+    tgtCv.focus({ preventScroll: true });
+    setStatus('Slot ' + (selected + 1) + ' selected. Click a source frame to fill it.');
+    refresh();
+  });
+  srcCv.addEventListener('pointerdown', function (e) {
+    if (!src) return;
+    var p = params();
+    var cell = cellAt(e, srcCv, srcZoom, p.sfw, p.sfh);
+    if (cell.c < 0 || cell.r < 0 || (cell.c + 1) * p.sfw > src.width || (cell.r + 1) * p.sfh > src.height) return;
+    mapping.set(selected, { r: cell.r, c: cell.c });
+    setStatus('Slot ' + (selected + 1) + ' now uses source row ' + cell.r + ', col ' + cell.c + '.');
+    if (selected + 1 < p.cols * p.rows) selected++;
+    refresh();
+  });
+  tgtCv.addEventListener('keydown', function (e) {
+    var p = params(), k = e.key, moved = true;
+    if (k === 'ArrowRight') selected = Math.min(p.cols * p.rows - 1, selected + 1);
+    else if (k === 'ArrowLeft') selected = Math.max(0, selected - 1);
+    else if (k === 'ArrowDown') selected = Math.min(p.cols * p.rows - 1, selected + p.cols);
+    else if (k === 'ArrowUp') selected = Math.max(0, selected - p.cols);
+    else if (k === 'f' || k === 'F') { toggleFlip(); return; }
+    else if (k === 'Delete' || k === 'Backspace') { clearSlot(); e.preventDefault(); return; }
+    else moved = false;
+    if (moved) { e.preventDefault(); refresh(); }
+  });
+
+  /* ---------- actions ---------- */
+  function toggleFlip() {
+    if (flips.has(selected)) flips.delete(selected); else flips.add(selected);
+    setStatus('Slot ' + (selected + 1) + (flips.has(selected) ? ' is mirrored.' : ' is no longer mirrored.'));
+    refresh();
+  }
+  function clearSlot() {
+    mapping.delete(selected);
+    flips.delete(selected);
+    setStatus('Slot ' + (selected + 1) + ' cleared.');
+    refresh();
+  }
+  function autoFill() {
+    if (!src) return;
+    var p = params();
+    var scols = Math.max(1, Math.floor(src.width / p.sfw)), srows = Math.max(1, Math.floor(src.height / p.sfh));
+    mapping.clear();
+    flips.clear();
+    var slot = 0;
+    for (var r = 0; r < srows; r++) {
+      for (var c = 0; c < scols; c++) {
+        if (slot < p.cols * p.rows) mapping.set(slot++, { r: r, c: c });
+      }
+    }
+    setStatus('Filled ' + slot + ' slots in reading order.');
+    refresh();
+  }
+  $('btnFlip').addEventListener('click', toggleFlip);
+  $('btnClearSlot').addEventListener('click', clearSlot);
+  $('btnAuto').addEventListener('click', autoFill);
+  $('btnClearAll').addEventListener('click', function () {
+    mapping.clear(); flips.clear(); selected = 0;
+    setStatus('All slots cleared.');
+    refresh();
+  });
+
+  /* ---------- loading files ---------- */
+  function loadSource(file) {
+    readFile(file, function (cv, name) {
+      src = cv; srcLabel = name; mapping.clear(); flips.clear(); selected = 0;
+      setStatus('Source loaded. Set its frame size, then click a target slot and a source frame, or use Auto-fill.');
+      refresh();
+    });
+  }
+  function loadTarget(file) {
+    readFile(file, function (cv) {
+      tpl = cv;
+      var p = params();
+      els.cols.value = Math.max(1, Math.floor(cv.width / p.tfw));
+      els.rows.value = Math.max(1, Math.floor(cv.height / p.tfh));
+      selected = 0;
+      setStatus('Target loaded. Set its frame size so the grid lines up. Columns and rows follow the image size.');
+      refresh();
+    });
+  }
+  $('srcFile').addEventListener('change', function (e) { if (e.target.files[0]) loadSource(e.target.files[0]); e.target.value = ''; });
+  $('tgtFile').addEventListener('change', function (e) { if (e.target.files[0]) loadTarget(e.target.files[0]); e.target.value = ''; });
+  ['srcBtn', 'tgtBtn'].forEach(function (id) {
+    $(id).addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(id === 'srcBtn' ? 'srcFile' : 'tgtFile').click(); }
+    });
+  });
+  $('tgtRemove').addEventListener('click', function () {
+    tpl = null;
+    setStatus('Using a blank target sheet sized from the grid.');
+    refresh();
+  });
+  [['srcPane', loadSource], ['tgtPane', loadTarget]].forEach(function (pair) {
+    var pane = $(pair[0]);
+    pane.addEventListener('dragover', function (e) { e.preventDefault(); pane.classList.add('drop-on'); });
+    pane.addEventListener('dragleave', function () { pane.classList.remove('drop-on'); });
+    pane.addEventListener('drop', function (e) {
+      e.preventDefault();
+      pane.classList.remove('drop-on');
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) pair[1](f);
+    });
+  });
+
+  /* ---------- example sheet (generic blob sprite, four directions) ---------- */
+  function makeExample() {
+    var cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 128;
+    var ctx = cv.getContext('2d');
+    var N = 14, px = 2;
+    function inside(x, y) { return x >= 0 && y >= 0 && x < N && y < N && Math.hypot(x - 6.5, y - 6.5) <= 6.6; }
+    for (var dir = 0; dir < 4; dir++) {
+      for (var col = 0; col < 4; col++) {
+        var ox = col * 32 + 2, oy = dir * 32 + 2 + (col % 2 ? 0 : 2);
+        for (var y = 0; y < N; y++) {
+          for (var x = 0; x < N; x++) {
+            if (!inside(x, y)) continue;
+            var edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+            ctx.fillStyle = edge ? '#5a3b1c' : (y > 8 ? '#f6dc8a' : '#e8b84a');
+            ctx.fillRect(ox + x * px, oy + y * px, px, px);
+          }
+        }
+        ctx.fillStyle = '#1b1b1b';
+        var eyes = [[4, 6], [9, 6]];                 // facing down
+        if (dir === 1) eyes = [[2, 6], [6, 6]];      // facing left
+        if (dir === 2) eyes = [[7, 6], [11, 6]];     // facing right
+        if (dir === 3) {                             // facing up: back highlight, no eyes
+          ctx.fillStyle = '#f6dc8a';
+          ctx.fillRect(ox + 5 * px, oy + 3 * px, 4 * px, 2 * px);
+          eyes = [];
+        }
+        eyes.forEach(function (e) { ctx.fillRect(ox + e[0] * px, oy + e[1] * px, px, 2 * px); });
+      }
+    }
+    return cv;
+  }
+  function loadExample() {
+    src = makeExample(); srcLabel = 'Example sheet'; tpl = null;
+    els.sfw.value = 32; els.sfh.value = 32;
+    els.tfw.value = 24; els.tfh.value = 24; els.cols.value = 4; els.rows.value = 4;
+    selected = 0;
+    autoFill();
+    setStatus('Example loaded: 4 directions × 4 frames, shrunk from 32×32 to 24×24. Load your own sheets with the buttons above.');
+  }
+  $('btnExample').addEventListener('click', loadExample);
+
+  /* ---------- export ---------- */
+  $('btnExport').addEventListener('click', function () {
+    var out = compose(params());
+    lastOut = out;
+    var url = out.toDataURL('image/png');
+    $('outImg').src = url;
+    $('dlLink').href = url;
+    $('outMeta').textContent = out.width + '×' + out.height + ' px';
+    $('result').hidden = false;
+    setStatus('Exported ' + out.width + '×' + out.height + ' px. Scroll down to save it.');
+    $('result').scrollIntoView({ block: 'nearest' });
+  });
+  $('copyBtn').addEventListener('click', function () {
+    if (!lastOut) return;
+    lastOut.toBlob(function (blob) {
+      try {
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(
+          function () { setStatus('Image copied.'); },
+          function () { setStatus('The browser blocked copying. Use Download or save the image directly.'); }
+        );
+      } catch (err) {
+        setStatus('The browser blocked copying. Use Download or save the image directly.');
+      }
+    }, 'image/png');
+  });
+
+  // In the claude.ai viewer, plain download links are blocked, so saving goes through the downloads capability.
+  // Opened as a local file, window.claude does not exist and the link downloads normally.
+  $('dlLink').addEventListener('click', function (e) {
+    if (!(window.claude && window.claude.use) || !lastOut) return;
+    e.preventDefault();
+    window.claude.use('downloads').then(function (dl) {
+      if (!dl) { setStatus('Saving is unavailable in this view. Right-click or long-press the image to save it.'); return; }
+      lastOut.toBlob(function (blob) {
+        dl.save({ filename: 'repacked-sheet.png', data: blob }).then(
+          function () { setStatus('Saved.'); },
+          function (err) { setStatus(err && err.code === 'declined' ? 'Save cancelled.' : 'Saving failed. Right-click or long-press the image to save it.'); }
+        );
+      }, 'image/png');
+    });
+  });
+
+  /* ---------- wiring ---------- */
+  Object.keys(els).forEach(function (k) { els[k].addEventListener('input', refresh); els[k].addEventListener('change', refresh); });
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', refresh);
+  }
+  loadExample();
+})();
+</script>
+
+</body>
+</html>

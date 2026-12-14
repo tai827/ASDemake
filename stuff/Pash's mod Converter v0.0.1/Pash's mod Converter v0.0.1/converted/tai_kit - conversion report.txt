@@ -1,0 +1,38 @@
+Pash's Mod Converter 1.1.0 - 2026-11-17 15:04
+Mod:        tai kit (tai_kit)
+From:       C:\Users\maoth\Downloads\Gen1Recomp-Content-Editor-main\Gen1Recomp-Content-Editor-main\mods\tai_kit
+Made in:    LeafGreen
+Was for:    LeafGreen
+Now for:    FireRed, LeafGreen
+
+What the mod changes:
+  - Items: 19 (DAWN_STONE, DUBIOUS_DISC, DUSK_STONE, ELECTIRIZER, ICE_STONE, KINGS_ROCK, ...)
+      FR=Check  LG=OK
+      Key items differ between games - check any key item edits.
+  - Moves: 152 (ACID_SPRAY, ACROBATICS, AIR_SLASH, AQUA_JET, AQUA_TAIL, ASSURANCE, ...)
+      FR=OK  LG=OK
+  - Pokemon data/sprites: 379 (ABOMASNOW, ACCELGOR, AERODACTYL_FORM_2, AIPOM, ALAKAZAM_FORM_2, ALOMOMOLA, ...)
+      FR=OK  LG=OK
+  - Pokedex entries: 379
+      FR=OK  LG=OK
+  - Pokemon pictures from the game cache: 267
+      FR=OK  LG=OK
+  - Menu/screen art: 15 (items/bag/icons/375.rgba, items/bag/icons/400.rgba, items/bag/icons/401.rgba)
+      FR=Check  LG=OK
+      FR/LG and R/S/E draw their screens differently.
+  - Item names/descriptions in the bag
+      FR=Check  LG=OK
+      Key items differ between games.
+  - Pokemon cries
+      FR=OK  LG=OK
+  - Picture files in the mod: 1585
+      FR=OK  LG=OK
+
+Output:
+  C:\Users\maoth\Downloads\Aoi Assets\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\tai_kit
+  C:\Users\maoth\Downloads\Aoi Assets\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\tai_kit.zip
+
+Notes:
+  - Same mod id as the original: install this copy in place of it.
+  - Re-saving the mod in the Content Editor sets it back to one game; run the converter again after.
+  - "Check" = should work, but try it in that game before sharing.

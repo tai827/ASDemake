@@ -1,0 +1,12 @@
+﻿{
+    "source":  "C:\\Users\\maoth\\Downloads\\Gen1Recomp-Content-Editor-main\\Gen1Recomp-Content-Editor-main\\mods\\Ocean_Blue.editor_project.lua",
+    "mods":  "C:\\Users\\maoth\\Downloads\\Gen1Recomp-Content-Editor-main\\Gen1Recomp-Content-Editor-main\\mods",
+    "existing":  false,
+    "target":  "F:\\Pokemon Red Gen 3.5\\Gen1Recomp-Content-Editor-main\\mods\\Test.editor_project.lua",
+    "replace":  false,
+    "pokemon":  true,
+    "moves":  true,
+    "items":  true,
+    "types":  true,
+    "abilities":  true
+}

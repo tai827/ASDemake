@@ -1,0 +1,103 @@
+Pash's Mod Converter 1.1.0 - bundle - 2026-10-18 19:08
+Bundle:     Tais Color Mod Bundle (Tais_Color_Mod_Bundle)
+Games:      FireRed, LeafGreen, Ruby, Sapphire
+Switches:   START > MODS > Tais Color Mod Bundle > MOD OPTIONS (changes apply when the game next starts)
+
+Mods in the bundle:
+  * Sandslash  [switch: SANDSLASH]
+      From:    C:\Users\maoth\Downloads\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\Sandslash.zip
+      Runs on: FireRed, LeafGreen, Ruby, Sapphire
+      - Pokemon data/sprites: 2 (SANDSHREW, SANDSLASH)
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Pokedex entries: 2
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Picture files in the mod: 10
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+  * Shiny Espeon  [switch: SHINY ESPEON]
+      From:    C:\Users\maoth\Downloads\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\Shiny_Espeon.zip
+      Runs on: FireRed, LeafGreen, Ruby, Sapphire
+      - Pokemon data/sprites: 1 (ESPEON)
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Pokedex entries: 1
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Pokemon pictures from the game cache: 2
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Picture files in the mod: 9
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+  * Rapidash Shiny  [switch: RAPIDASH SHINY]
+      From:    C:\Users\maoth\Downloads\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\Rapidash_Shiny.zip
+      Runs on: FireRed, LeafGreen, Ruby, Sapphire
+      - Pokemon data/sprites: 1 (RAPIDASH)
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Pokedex entries: 1
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Pokemon pictures from the game cache: 1
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Picture files in the mod: 6
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+  * Mareep Line  [switch: MAREEP LINE]
+      From:    C:\Users\maoth\Downloads\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\Mareep_Line.zip
+      Runs on: FireRed, LeafGreen, Ruby, Sapphire
+      - Pokemon data/sprites: 3 (AMPHAROS, FLAAFFY, MAREEP)
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Pokedex entries: 3
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Pokemon pictures from the game cache: 6
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Picture files in the mod: 24
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+  * Purple Charizard  [switch: PURPLE CHARIZARD]
+      From:    C:\Users\maoth\Downloads\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\Purple_Charizard.zip
+      Runs on: FireRed, LeafGreen, Ruby, Sapphire
+      - Pokemon data/sprites: 1 (CHARIZARD)
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Pokedex entries: 1
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Picture files in the mod: 4
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+  * Medela Pikachu  [switch: MEDELA PIKACHU]
+      From:    C:\Users\maoth\Downloads\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\Medela_Pikachu.zip
+      Runs on: FireRed, LeafGreen, Ruby, Sapphire
+      - Pokemon data/sprites: 1 (PIKACHU)
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Pokedex entries: 1
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Picture files in the mod: 6
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+  * Gen2 Ariados  [switch: GEN2 ARIADOS]
+      From:    C:\Users\maoth\Downloads\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\Gen2_Ariados.zip
+      Runs on: FireRed, LeafGreen, Ruby, Sapphire
+      - Pokemon data/sprites: 1 (ARIADOS)
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Pokedex entries: 1
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Picture files in the mod: 6
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+  * Blue Magcargo  [switch: BLUE MAGCARGO]
+      From:    C:\Users\maoth\Downloads\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\Blue_Magcargo.zip
+      Runs on: FireRed, LeafGreen, Ruby, Sapphire
+      - Pokemon data/sprites: 1 (MAGCARGO)
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Pokedex entries: 1
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Picture files in the mod: 4
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+  * Spinarck Test  [switch: SPINARCK TEST]
+      From:    C:\Users\maoth\Downloads\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\Spinarck_test.zip
+      Runs on: FireRed, LeafGreen, Ruby, Sapphire
+      - Pokemon data/sprites: 1 (SPINARAK)
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Pokedex entries: 1
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Pokemon pictures from the game cache: 2
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+      - Picture files in the mod: 8
+          FR=OK  LG=OK  Ruby=OK  Sapp=OK
+
+Output:
+  C:\Users\maoth\Downloads\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\Tais_Color_Mod_Bundle
+  C:\Users\maoth\Downloads\Pash's mod Converter v0.0.1\Pash's mod Converter v0.0.1\converted\Tais_Color_Mod_Bundle.zip
+
+Good to know:
+  - Turn the separate copies of these mods OFF (or uninstall them) so they do not run twice.
+  - Every switch starts ON. A part that fails to load is undone, logged and skipped; the rest still run.

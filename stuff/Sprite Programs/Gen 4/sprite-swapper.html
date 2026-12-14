@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite Swapper</title>
+<style>
+  :root{--bg:#14161b;--panel:#1d2027;--line:#2d313b;--text:#e6e8ee;--dim:#8d93a3;--accent:#5fd6a4;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif;padding:20px}
+  h1{font-size:20px;margin:0 0 4px}
+  p.sub{color:var(--dim);margin:0 0 18px;max-width:70ch}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:0 0 10px}
+  .drop{border:2px dashed var(--line);border-radius:8px;padding:14px;text-align:center;color:var(--dim);cursor:pointer;transition:.15s}
+  .drop.over,.drop:hover{border-color:var(--accent);color:var(--text)}
+  .drop input{display:none}
+  .thumb{margin-top:10px;background:repeating-conic-gradient(#2a2d36 0 25%,#222530 0 50%) 0 0/16px 16px;border-radius:6px;padding:6px;overflow:auto;max-height:260px}
+  .thumb canvas{image-rendering:pixelated;display:block}
+  .meta{font-size:12px;color:var(--dim);margin-top:6px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
+  label{display:flex;gap:6px;align-items:center;color:var(--dim);font-size:13px}
+  input[type=number]{width:64px;background:#12141a;border:1px solid var(--line);color:var(--text);border-radius:5px;padding:4px 6px}
+  select{background:#12141a;border:1px solid var(--line);color:var(--text);border-radius:5px;padding:4px 6px}
+  button{background:var(--accent);color:#06281b;border:0;border-radius:7px;padding:9px 16px;font-weight:600;cursor:pointer;font-size:14px}
+  button.sec{background:#2a2e38;color:var(--text)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  #out{margin-top:10px}
+  .previewwrap{background:repeating-conic-gradient(#2a2d36 0 25%,#222530 0 50%) 0 0/16px 16px;border-radius:6px;padding:10px;overflow:auto;max-height:70vh}
+  #outCanvas{image-rendering:pixelated;display:block}
+  .hint{font-size:12px;color:var(--dim)}
+  .err{color:#ff8b8b;margin-top:8px;min-height:1em}
+  hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+</style>
+</head>
+<body>
+<h1>Sprite Swapper</h1>
+<p class="sub">Replace the sprites in one sheet with sprites from another. Load the <b>new sprites</b> (source) and the <b>old sheet</b> (target); the tool rescales each frame to fit the target's format, keeps the frame order, and lines the feet up with the old sprites.</p>
+
+<div class="grid">
+  <div class="card">
+    <h2>1 · New sprites (source)</h2>
+    <label class="drop" id="dropSrc"><input type="file" accept="image/*" id="fileSrc">Drop PNG here or click to choose</label>
+    <div class="thumb" id="thumbSrc" hidden></div>
+    <div class="meta" id="metaSrc"></div>
+    <hr>
+    <div class="row">
+      <label>Frame W <input type="number" id="srcFW" value="32" min="1"></label>
+      <label>Frame H <input type="number" id="srcFH" value="32" min="1"></label>
+      <label>Frames <input type="number" id="count" value="9" min="1"></label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="keyBg" checked> Treat top-left pixel colour as transparent</label>
+    </div>
+    <div class="hint">Frames are read left→right, then top→bottom.</div>
+  </div>
+
+  <div class="card">
+    <h2>2 · Old sheet (target format)</h2>
+    <label class="drop" id="dropTgt"><input type="file" accept="image/*" id="fileTgt">Drop PNG here or click to choose</label>
+    <div class="thumb" id="thumbTgt" hidden></div>
+    <div class="meta" id="metaTgt"></div>
+    <hr>
+    <div class="row">
+      <label>Layout
+        <select id="orient">
+          <option value="auto">Auto</option>
+          <option value="v">Vertical strip</option>
+          <option value="h">Horizontal strip</option>
+        </select>
+      </label>
+      <label>Out frame W <input type="number" id="outFW" value="16" min="1"></label>
+      <label>Out frame H <input type="number" id="outFH" value="32" min="1"></label>
+    </div>
+    <div class="hint">The old sheet is optional. With it, scale and foot position are matched to the old sprites in each frame; without it, the output uses the frame size above and a bottom margin.</div>
+    <div class="row">
+      <label>Bottom margin (no old sheet) <input type="number" id="margin" value="1" min="0"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3 · Options</h2>
+    <div class="row">
+      <label>Scale
+        <select id="scaleMode">
+          <option value="auto">Auto fit (same for all frames)</option>
+          <option value="per">Fit each frame separately</option>
+          <option value="manual">Manual</option>
+        </select>
+      </label>
+      <label>Manual × <input type="number" id="scaleManual" value="0.75" step="0.01" min="0.05"></label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="snap" checked> Snap colours to source palette (keeps pixel-art look)</label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="smooth" checked> Smooth blending (area average; off = nearest neighbour)</label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="protect" checked> Protect eyes (tiny black marks inside the sprite are copied 1:1, never blurred or enlarged)</label>
+    </div>
+    <div class="row">
+      <label>Outline boost <input type="number" id="darkBoost" value="0" min="0" max="10" step="0.5"></label>
+      <span class="hint">0 = outlines shrink naturally. Raise it if thin outlines break up. Needs palette snapping + smooth blending.</span>
+    </div>
+    <div class="row">
+      <label>Alpha cutoff <input type="number" id="alphaCut" value="50" min="1" max="100"> %</label>
+    </div>
+    <div class="row">
+      <button id="go" disabled>Convert</button>
+      <button class="sec" id="dl" disabled>Download PNG</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+</div>
+
+<div class="card" id="out" hidden>
+  <h2>Result</h2>
+  <div class="row">
+    <label>Zoom <input type="range" id="zoom" min="1" max="12" value="4"> <span id="zoomVal">4×</span></label>
+    <span class="meta" id="metaOut"></span>
+  </div>
+  <div class="previewwrap"><canvas id="outCanvas"></canvas></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let srcImg = null, tgtImg = null, srcName = 'sprites', tgtName = 'sheet';
+
+function loadFile(file){
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => rej(new Error('Could not read that image'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+function imgData(img){
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d', {willReadFrequently:true});
+  x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0);
+  return x.getImageData(0, 0, c.width, c.height);
+}
+function showThumb(img, el){
+  el.hidden = false; el.innerHTML = '';
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  c.getContext('2d').drawImage(img, 0, 0);
+  const z = Math.max(1, Math.min(4, Math.floor(600 / Math.max(img.width, 1))));
+  c.style.width = img.width * z + 'px'; c.style.height = img.height * z + 'px';
+  el.appendChild(c);
+}
+function wireDrop(dropId, inputId, handler){
+  const d = $(dropId), i = $(inputId);
+  ['dragenter','dragover'].forEach(e => d.addEventListener(e, ev => { ev.preventDefault(); d.classList.add('over'); }));
+  ['dragleave','drop'].forEach(e => d.addEventListener(e, ev => { ev.preventDefault(); d.classList.remove('over'); }));
+  d.addEventListener('drop', ev => { if (ev.dataTransfer.files[0]) handler(ev.dataTransfer.files[0]); });
+  i.addEventListener('change', () => { if (i.files[0]) handler(i.files[0]); });
+}
+
+function updateButtons(){ $('go').disabled = !srcImg; }
+
+async function onSrc(file){
+  try{
+    srcImg = await loadFile(file); srcName = file.name.replace(/\.[^.]+$/, '');
+    showThumb(srcImg, $('thumbSrc'));
+    $('metaSrc').textContent = `${file.name} — ${srcImg.width}×${srcImg.height}px`;
+    // guess frame size: square frames if width is a multiple of height
+    if (srcImg.height > 0 && srcImg.width % srcImg.height === 0){
+      $('srcFW').value = srcImg.height; $('srcFH').value = srcImg.height;
+    } else if (srcImg.width > 0 && srcImg.height % srcImg.width === 0){
+      $('srcFW').value = srcImg.width; $('srcFH').value = srcImg.width;
+    }
+    const fw = +$('srcFW').value, fh = +$('srcFH').value;
+    $('count').value = Math.max(1, Math.floor(srcImg.width / fw) * Math.floor(srcImg.height / fh));
+    updateButtons(); $('err').textContent = '';
+  }catch(e){ $('err').textContent = e.message; }
+}
+async function onTgt(file){
+  try{
+    tgtImg = await loadFile(file); tgtName = file.name.replace(/\.[^.]+$/, '');
+    showThumb(tgtImg, $('thumbTgt'));
+    $('metaTgt').textContent = `${file.name} — ${tgtImg.width}×${tgtImg.height}px`;
+    guessTargetFrame();
+    $('err').textContent = '';
+  }catch(e){ $('err').textContent = e.message; }
+}
+function orientation(){
+  const o = $('orient').value;
+  if (o !== 'auto') return o;
+  if (!tgtImg) return 'v';
+  return tgtImg.height >= tgtImg.width ? 'v' : 'h';
+}
+function guessTargetFrame(){
+  if (!tgtImg) return;
+  const n = Math.max(1, +$('count').value || 1);
+  if (orientation() === 'v'){
+    $('outFW').value = tgtImg.width;
+    $('outFH').value = tgtImg.height % n === 0 ? tgtImg.height / n : 32;
+  } else {
+    $('outFH').value = tgtImg.height;
+    $('outFW').value = tgtImg.width % n === 0 ? tgtImg.width / n : 32;
+  }
+}
+$('orient').addEventListener('change', guessTargetFrame);
+$('count').addEventListener('change', guessTargetFrame);
+wireDrop('dropSrc', 'fileSrc', onSrc);
+wireDrop('dropTgt', 'fileTgt', onTgt);
+
+/* ---------- core ---------- */
+function bboxOf(px, w, h){
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    if (px[(y*w + x)*4 + 3] > 0){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  return x1 < 0 ? null : {x0, y0, x1: x1 + 1, y1: y1 + 1, w: x1 + 1 - x0, h: y1 + 1 - y0};
+}
+function cutFrame(data, fx, fy, fw, fh, key){
+  const px = new Uint8ClampedArray(fw * fh * 4);
+  for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++){
+    const sx = fx + x, sy = fy + y, o = (y*fw + x)*4;
+    if (sx >= data.width || sy >= data.height) continue;
+    const s = (sy*data.width + sx)*4, d = data.data;
+    if (d[s+3] === 0) continue;
+    if (key && d[s] === key[0] && d[s+1] === key[1] && d[s+2] === key[2]) continue;
+    px[o] = d[s]; px[o+1] = d[s+1]; px[o+2] = d[s+2]; px[o+3] = d[s+3];
+  }
+  return px;
+}
+// resample the bbox region of a frame to dw×dh (premultiplied area average, or nearest)
+function resample(px, fw, bb, dw, dh, smooth){
+  const out = new Float32Array(dw * dh * 4); // r,g,b premultiplied, a coverage 0..1
+  const rx = bb.w / dw, ry = bb.h / dh;
+  for (let dy = 0; dy < dh; dy++) for (let dx = 0; dx < dw; dx++){
+    const o = (dy*dw + dx)*4;
+    if (!smooth){
+      const sx = bb.x0 + Math.min(bb.w - 1, Math.floor((dx + 0.5) * rx));
+      const sy = bb.y0 + Math.min(bb.h - 1, Math.floor((dy + 0.5) * ry));
+      const s = (sy*fw + sx)*4;
+      const a = px[s+3] / 255;
+      out[o] = px[s]*a; out[o+1] = px[s+1]*a; out[o+2] = px[s+2]*a; out[o+3] = a;
+      continue;
+    }
+    const sx0 = dx * rx, sx1 = (dx + 1) * rx, sy0 = dy * ry, sy1 = (dy + 1) * ry;
+    let r = 0, g = 0, b = 0, a = 0, wsum = 0;
+    for (let y = Math.floor(sy0); y < Math.ceil(sy1); y++){
+      const wy = Math.min(y + 1, sy1) - Math.max(y, sy0); if (wy <= 0) continue;
+      for (let x = Math.floor(sx0); x < Math.ceil(sx1); x++){
+        const wx = Math.min(x + 1, sx1) - Math.max(x, sx0); if (wx <= 0) continue;
+        const wgt = wx * wy, s = ((bb.y0 + y)*fw + bb.x0 + x)*4, al = px[s+3] / 255;
+        r += px[s]*al*wgt; g += px[s+1]*al*wgt; b += px[s+2]*al*wgt; a += al*wgt; wsum += wgt;
+      }
+    }
+    if (wsum > 0){ out[o] = r/wsum; out[o+1] = g/wsum; out[o+2] = b/wsum; out[o+3] = a/wsum; }
+  }
+  return out;
+}
+
+// find tiny black marks fully surrounded by the sprite (eyes): connected groups of the darkest
+// colour, at most maxSize pixels, that never touch transparency or the frame edge
+function detectDetails(px, fw, fh, darkKey, maxSize){
+  const isOp = (x, y) => x >= 0 && y >= 0 && x < fw && y < fh && px[(y*fw + x)*4 + 3] > 0;
+  const isDark = (x, y) => { const s = (y*fw + x)*4; return isOp(x, y) && ((px[s] << 16) | (px[s+1] << 8) | px[s+2]) === darkKey; };
+  const seen = new Uint8Array(fw * fh), mask = new Uint8Array(fw * fh);
+  for (let y0 = 0; y0 < fh; y0++) for (let x0 = 0; x0 < fw; x0++){
+    if (seen[y0*fw + x0] || !isDark(x0, y0)) continue;
+    const stack = [[x0, y0]], comp = []; seen[y0*fw + x0] = 1;
+    while (stack.length){
+      const [x, y] = stack.pop(); comp.push([x, y]);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= fw || ny >= fh || seen[ny*fw + nx] || !isDark(nx, ny)) continue;
+        seen[ny*fw + nx] = 1; stack.push([nx, ny]);
+      }
+    }
+    if (comp.length > maxSize) continue;
+    let touches = false;
+    for (const [x, y] of comp){
+      for (let dy = -1; dy <= 1 && !touches; dy++) for (let dx = -1; dx <= 1; dx++) if (!isOp(x + dx, y + dy)){ touches = true; break; }
+      if (touches) break;
+    }
+    if (!touches) for (const [x, y] of comp) mask[y*fw + x] = 1;
+  }
+  return mask;
+}
+
+// palette-aware resample: for each output pixel, pick the palette colour with the most
+// (optionally darkness-boosted) coverage in its footprint. Pixels flagged in `detail` are left out
+// of the vote and then copied 1:1 (one source pixel -> one output pixel) so eyes keep their size.
+function resamplePal(px, fw, bb, dw, dh, palIndex, palW, pal, detail, darkIdx){
+  const rgb = new Uint8ClampedArray(dw * dh * 3);
+  const alpha = new Float64Array(dw * dh);
+  const rx = bb.w / dw, ry = bb.h / dh;
+  const acc = new Float64Array(pal.length);
+  for (let dy = 0; dy < dh; dy++) for (let dx = 0; dx < dw; dx++){
+    acc.fill(0);
+    const sx0 = dx * rx, sx1 = (dx + 1) * rx, sy0 = dy * ry, sy1 = (dy + 1) * ry;
+    let a = 0, wsum = 0;
+    for (let y = Math.floor(sy0); y < Math.ceil(sy1); y++){
+      const wy = Math.min(y + 1, sy1) - Math.max(y, sy0); if (wy <= 0) continue;
+      for (let x = Math.floor(sx0); x < Math.ceil(sx1); x++){
+        const wx = Math.min(x + 1, sx1) - Math.max(x, sx0); if (wx <= 0) continue;
+        const wgt = wx * wy, si = (bb.y0 + y)*fw + bb.x0 + x, s = si*4;
+        wsum += wgt;
+        if (px[s+3] === 0) continue;
+        const al = px[s+3] / 255;
+        a += al * wgt;
+        if (detail && detail[si]) continue;
+        const idx = palIndex.get((px[s] << 16) | (px[s+1] << 8) | px[s+2]);
+        acc[idx] += al * wgt * palW[idx];
+      }
+    }
+    const o = dy*dw + dx;
+    alpha[o] = wsum > 0 ? a / wsum : 0;
+    let best = darkIdx, bv = 0;
+    for (let i = 0; i < acc.length; i++) if (acc[i] > bv){ bv = acc[i]; best = i; }
+    rgb[o*3] = pal[best][0]; rgb[o*3+1] = pal[best][1]; rgb[o*3+2] = pal[best][2];
+  }
+  if (detail){
+    for (let y = bb.y0; y < bb.y1; y++) for (let x = bb.x0; x < bb.x1; x++){
+      if (!detail[y*fw + x]) continue;
+      const dx = Math.min(dw - 1, Math.floor((x + 0.5 - bb.x0) / rx));
+      const dy = Math.min(dh - 1, Math.floor((y + 0.5 - bb.y0) / ry));
+      const o = dy*dw + dx;
+      rgb[o*3] = pal[darkIdx][0]; rgb[o*3+1] = pal[darkIdx][1]; rgb[o*3+2] = pal[darkIdx][2];
+      alpha[o] = 1;
+    }
+  }
+  return {rgb, alpha};
+}
+
+let resultCanvas = null;
+
+function run(){
+  $('err').textContent = '';
+  try{
+    if (!srcImg) throw new Error('Load the new sprites first.');
+    const sFW = Math.max(1, +$('srcFW').value|0), sFH = Math.max(1, +$('srcFH').value|0);
+    const count = Math.max(1, +$('count').value|0);
+    const oFW = Math.max(1, +$('outFW').value|0), oFH = Math.max(1, +$('outFH').value|0);
+    const cut = Math.min(1, Math.max(0.01, (+$('alphaCut').value || 50) / 100));
+    const smooth = $('smooth').checked, snap = $('snap').checked;
+    const vertical = orientation() === 'v';
+
+    const sd = imgData(srcImg);
+    let key = null;
+    if ($('keyBg').checked){
+      const d = sd.data;
+      if (d[3] !== 0) key = [d[0], d[1], d[2]];
+    }
+    const cols = Math.max(1, Math.floor(srcImg.width / sFW));
+
+    // source frames
+    const frames = [];
+    for (let i = 0; i < count; i++){
+      const fx = (i % cols) * sFW, fy = Math.floor(i / cols) * sFH;
+      if (fy >= srcImg.height) break;
+      const px = cutFrame(sd, fx, fy, sFW, sFH, key);
+      frames.push({px, bb: bboxOf(px, sFW, sFH)});
+    }
+    if (!frames.length) throw new Error('No frames found — check the frame size and count.');
+
+    // palette
+    const pal = [], seen = new Set();
+    for (const f of frames) for (let i = 0; i < f.px.length; i += 4){
+      if (f.px[i+3] === 0) continue;
+      const k = (f.px[i] << 16) | (f.px[i+1] << 8) | f.px[i+2];
+      if (!seen.has(k)){ seen.add(k); pal.push([f.px[i], f.px[i+1], f.px[i+2]]); }
+    }
+    const palIndex = new Map(pal.map((c, i) => [(c[0] << 16) | (c[1] << 8) | c[2], i]));
+    const boost = Math.max(0, +$('darkBoost').value || 0);
+    const palW = pal.map(c => 1 + boost * Math.pow(1 - (0.299*c[0] + 0.587*c[1] + 0.114*c[2]) / 255, 3));
+    const lum = c => 0.299*c[0] + 0.587*c[1] + 0.114*c[2];
+    let darkIdx = 0; pal.forEach((c, i) => { if (lum(c) < lum(pal[darkIdx])) darkIdx = i; });
+    const darkKey = pal.length ? (pal[darkIdx][0] << 16) | (pal[darkIdx][1] << 8) | pal[darkIdx][2] : -1;
+    const protect = $('protect').checked;
+    const snapCache = new Map();
+    const snapTo = (r, g, b) => {
+      const k = (r << 16) | (g << 8) | b;
+      if (snapCache.has(k)) return snapCache.get(k);
+      let best = pal[0], bd = Infinity;
+      for (const p of pal){ const dd = (p[0]-r)**2 + (p[1]-g)**2 + (p[2]-b)**2; if (dd < bd){ bd = dd; best = p; } }
+      snapCache.set(k, best); return best;
+    };
+
+    // target bounding boxes per frame
+    let tBoxes = [];
+    if (tgtImg){
+      const td = imgData(tgtImg);
+      for (let i = 0; i < frames.length; i++){
+        const fx = vertical ? 0 : i * oFW, fy = vertical ? i * oFH : 0;
+        if (fx >= tgtImg.width || fy >= tgtImg.height){ tBoxes.push(null); continue; }
+        const px = cutFrame(td, fx, fy, oFW, oFH, null);
+        tBoxes.push(bboxOf(px, oFW, oFH));
+      }
+    }
+    const margin = Math.max(0, +$('margin').value|0);
+
+    // choose scale
+    const maxW = Math.max(...frames.map(f => f.bb ? f.bb.w : 1));
+    const maxH = Math.max(...frames.map(f => f.bb ? f.bb.h : 1));
+    let boxW, boxH;
+    const tb = tBoxes.filter(Boolean);
+    if (tb.length){ boxW = Math.max(...tb.map(b => b.w)); boxH = Math.max(...tb.map(b => b.h)); }
+    else { boxW = oFW; boxH = oFH - margin - 1; }
+    const mode = $('scaleMode').value;
+    const uniform = Math.min(boxW / maxW, boxH / maxH);
+    const manual = +$('scaleManual').value || 1;
+
+    // output canvas
+    const n = frames.length;
+    const W = vertical ? oFW : oFW * n, H = vertical ? oFH * n : oFH;
+    const oc = document.createElement('canvas'); oc.width = W; oc.height = H;
+    const ox = oc.getContext('2d');
+    const od = ox.createImageData(W, H);
+
+    frames.forEach((f, i) => {
+      if (!f.bb) return;
+      let s = mode === 'manual' ? manual : mode === 'per'
+        ? Math.min((tBoxes[i] ? tBoxes[i].w : boxW) / f.bb.w, (tBoxes[i] ? tBoxes[i].h : boxH) / f.bb.h)
+        : uniform;
+      const dw = Math.max(1, Math.min(oFW, Math.round(f.bb.w * s)));
+      const dh = Math.max(1, Math.min(oFH, Math.round(f.bb.h * s)));
+      const usePal = snap && smooth && pal.length > 0;
+      const detail = usePal && protect ? detectDetails(f.px, sFW, sFH, darkKey, 4) : null;
+      const res = usePal ? resamplePal(f.px, sFW, f.bb, dw, dh, palIndex, palW, pal, detail, darkIdx)
+                         : resample(f.px, sFW, f.bb, dw, dh, smooth);
+
+      const t = tBoxes[i];
+      const cx = t ? (t.x0 + t.x1) / 2 : oFW / 2;
+      let x0 = Math.round(cx - dw / 2);
+      x0 = Math.max(0, Math.min(oFW - dw, x0));
+      const bottom = t ? t.y1 : oFH - margin;
+      let y0 = Math.max(0, Math.min(oFH - dh, bottom - dh));
+
+      for (let y = 0; y < dh; y++) for (let x = 0; x < dw; x++){
+        let R, G, B;
+        if (usePal){
+          const k = y*dw + x;
+          if (res.alpha[k] < cut) continue;
+          R = res.rgb[k*3]; G = res.rgb[k*3+1]; B = res.rgb[k*3+2];
+        } else {
+          const o = (y*dw + x)*4, a = res[o+3];
+          if (a < cut) continue;
+          R = res[o] / a; G = res[o+1] / a; B = res[o+2] / a;
+          if (snap && pal.length){ [R, G, B] = snapTo(Math.round(R), Math.round(G), Math.round(B)); }
+        }
+        const px = vertical ? x0 + x : i * oFW + x0 + x;
+        const py = vertical ? i * oFH + y0 + y : y0 + y;
+        const q = (py*W + px)*4;
+        od.data[q] = R; od.data[q+1] = G; od.data[q+2] = B; od.data[q+3] = 255;
+      }
+    });
+    ox.putImageData(od, 0, 0);
+    resultCanvas = oc;
+    $('out').hidden = false;
+    const view = $('outCanvas'); view.width = W; view.height = H;
+    view.getContext('2d').drawImage(oc, 0, 0);
+    applyZoom();
+    $('metaOut').textContent = `${W}×${H}px · ${n} frames · ${vertical ? 'vertical' : 'horizontal'} strip · scale ${(mode==='manual'?manual:uniform).toFixed(3)}×${mode==='per'?' (per frame)':''}`;
+    $('dl').disabled = false;
+  }catch(e){
+    $('err').textContent = e.message;
+  }
+}
+function applyZoom(){
+  const z = +$('zoom').value; $('zoomVal').textContent = z + '×';
+  const v = $('outCanvas'); v.style.width = v.width * z + 'px'; v.style.height = v.height * z + 'px';
+}
+$('zoom').addEventListener('input', applyZoom);
+$('go').addEventListener('click', run);
+['scaleMode','scaleManual','snap','smooth','protect','darkBoost','alphaCut','margin','keyBg','srcFW','srcFH','count','outFW','outFH','orient']
+  .forEach(id => $(id).addEventListener('change', () => { if (resultCanvas && srcImg) run(); }));
+$('dl').addEventListener('click', () => {
+  if (!resultCanvas) return;
+  resultCanvas.toBlob(b => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = (tgtImg ? tgtName : srcName) + '_replaced.png';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }, 'image/png');
+});
+</script>
+</body>
+</html>

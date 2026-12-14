@@ -1,0 +1,14 @@
+﻿{
+    "project":  "C:\\Users\\maoth\\Downloads\\Gen1Recomp-Content-Editor-main\\Gen1Recomp-Content-Editor-main\\mods\\gen3_mod.editor_project.lua",
+    "sprites":  "C:\\Users\\maoth\\Downloads\\The DS-style 64x64 Pokémon Sprite Resource.zip",
+    "roms":  [
+
+             ],
+    "gen4":  true,
+    "gen5":  true,
+    "moves":  true,
+    "items":  true,
+    "icons":  true,
+    "replace":  true,
+    "restyle":  false
+}
